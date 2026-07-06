@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バネで学ぶ非線形カルマンフィルタ — KF・EKF・UKF インタラクティブ教科書</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F7F4; --panel:#FFFFFF; --ink:#23241F; --muted:#6B6E64;
+  --line:#DCDED6; --line2:#C4C7BC; --tint:#EEF0EA;
+  --kf:#2E7CC4; --ekf:#D4562B; --ukf:#178A66; --obs:#9A9D93;
+  --kf-bg:#E8F1FA; --ekf-bg:#FAEDE6; --ukf-bg:#E5F3EE;
+  --serif:'Shippori Mincho',serif; --sans:'Zen Kaku Gothic New',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.95;-webkit-font-smoothing:antialiased}
+.layout{display:flex;max-width:1080px;margin:0 auto;min-height:100vh}
+nav{width:230px;flex:0 0 230px;padding:40px 20px 40px 24px;border-right:1px solid var(--line);position:sticky;top:0;align-self:flex-start;max-height:100vh;overflow-y:auto}
+.brand{font-family:var(--serif);font-weight:600;font-size:17px;line-height:1.6;margin:0 0 4px}
+.brand-sub{font-size:11.5px;color:var(--muted);letter-spacing:.08em;margin:0 0 28px}
+nav a{display:block;text-decoration:none;color:var(--muted);font-size:13.5px;padding:7px 10px;border-radius:6px;margin:1px 0;line-height:1.5}
+nav a .no{font-family:var(--mono);font-size:11px;margin-right:8px;color:var(--line2)}
+nav a:hover{background:var(--tint);color:var(--ink)}
+nav a.on{background:var(--ink);color:var(--paper)}
+nav a.on .no{color:#8B8D85}
+main{flex:1;padding:48px 44px 90px;max-width:790px}
+.page{display:none}.page.on{display:block}
+.chap{font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--muted);margin:0 0 10px}
+h1{font-family:var(--serif);font-weight:600;font-size:30px;line-height:1.5;margin:0 0 6px;letter-spacing:.01em}
+.lede{color:var(--muted);font-size:14.5px;margin:0 0 34px;line-height:1.9}
+h2{font-family:var(--serif);font-weight:600;font-size:20px;margin:44px 0 12px;padding-top:8px}
+p{margin:0 0 18px}
+.eq{font-family:var(--mono);font-size:13.5px;background:var(--tint);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:18px 0;overflow-x:auto;white-space:pre;line-height:1.9}
+code{font-family:var(--mono);font-size:.9em;background:var(--tint);padding:1px 6px;border-radius:4px}
+.key{background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:16px 20px;margin:22px 0}
+.key .kt{font-family:var(--serif);font-weight:600;font-size:14px;margin:0 0 6px}
+.key p{margin:0;font-size:14.5px}
+.widget{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px 14px;margin:26px 0}
+.wt{font-size:12px;font-family:var(--mono);letter-spacing:.1em;color:var(--muted);margin:0 0 14px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.lbl{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.val{font-size:12.5px;font-family:var(--mono);min-width:42px;text-align:right}
+canvas{display:block;width:100%}
+button{font-family:var(--sans);font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line2);border-radius:7px;padding:6px 14px;cursor:pointer}
+button:hover{background:var(--tint)}
+button:active{transform:scale(.98)}
+button.seg-on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+input[type=range]{appearance:none;height:3px;background:var(--line2);border-radius:2px;flex:1;min-width:100px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--ink);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--ink);border:none;cursor:pointer}
+input[type=range]:disabled{opacity:.35}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 12px}
+.leg span{display:flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+.sw.line{height:2px;border-radius:0}
+.sw.dot{border-radius:50%;width:7px;height:7px}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
+.card{background:var(--tint);border-radius:8px;padding:10px 14px;flex:1;min-width:120px}
+.ct{font-size:11.5px;color:var(--muted);line-height:1.5}
+.cvv{font-size:19px;font-family:var(--mono);margin-top:3px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:20px 0;line-height:1.7}
+th{font-family:var(--serif);font-weight:600;text-align:left;border-bottom:2px solid var(--ink);padding:8px 10px;font-size:13px}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+td.f-kf{color:var(--kf)}td.f-ekf{color:var(--ekf)}td.f-ukf{color:var(--ukf)}
+.pager{display:flex;justify-content:space-between;margin-top:56px;padding-top:20px;border-top:1px solid var(--line)}
+.pager button{font-size:13.5px;padding:9px 18px}
+.exp{margin:0 0 18px;padding-left:1.3em}
+.exp li{margin:0 0 10px}
+.exp .en{font-family:var(--serif);font-weight:600}
+@media (max-width:820px){
+  .layout{flex-direction:column}
+  nav{width:auto;flex:none;position:static;max-height:none;border-right:none;border-bottom:1px solid var(--line);padding:20px 18px;display:flex;gap:4px;overflow-x:auto;align-items:center}
+  .brand{white-space:nowrap;margin:0 14px 0 0;font-size:14px}
+  .brand-sub{display:none}
+  nav a{white-space:nowrap;font-size:12.5px}
+  nav a .no{display:none}
+  main{padding:28px 18px 70px}
+  h1{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav id="nav">
+  <p class="brand">バネで学ぶ<br>非線形カルマンフィルタ</p>
+  <p class="brand-sub">KF · EKF · UKF 実験教科書</p>
+  <a href="#" data-p="0" class="on"><span class="no">§1</span>非線形性の正体</a>
+  <a href="#" data-p="1"><span class="no">§2</span>バネ実験室</a>
+  <a href="#" data-p="2"><span class="no">§3</span>位相空間とシグマ点</a>
+  <a href="#" data-p="3"><span class="no">§4</span>EKFの接線</a>
+  <a href="#" data-p="4"><span class="no">§5</span>UKFが運ぶもの</a>
+  <a href="#" data-p="5"><span class="no">§6</span>ロボットの非線形性</a>
+  <a href="#" data-p="6"><span class="no">§7</span>フィルタの選び方</a>
+</nav>
+<main>
+
+<section class="page on" id="p0">
+<p class="chap">第1講</p>
+<h1>非線形性の正体</h1>
+<p class="lede">「EKFは非線形に対応したKF」——では非線形性とはどこにある性質なのか。軌道の形だと思うと迷子になる。答えはモデルの数式にある。</p>
+
+<p>よくある誤解から始めよう。「線形＝直進しかできない、非線形＝カーブに対応」という理解は間違いである。カルマンフィルタで言う線形・非線形は<b>軌道の形ではなく、システムを記述する数式の性質</b>を指す。KFが前提とするのは次の形だ。</p>
+<div class="eq">状態遷移：  x_{k+1} = F x_k + w     （行列の掛け算で書ける）
+観測　　：  z_k     = H x_k + v     （同上）</div>
+<p>状態の更新と、状態から観測値への変換が行列演算で表せること。これが f(x) や h(x) という一般の関数になったときが「非線形」で、EKF・UKFの出番となる。</p>
+
+<div class="key"><p class="kt">判定テスト</p>
+<p>ある状態から次の状態への計算（および状態から観測への計算）が、<b>その時点の状態の値に依存しない行列</b>の掛け算として書けるか。行列が時刻で変わるのは構わない（時変線形システムはKFで扱える）。行列の成分に x 自身が入り込んだら非線形である。</p></div>
+
+<p>このテストで具体例を仕分けると直感が矯正される。</p>
+<p><b>曲がった軌道でも線形な例</b>：状態を [位置, 速度, 加速度] と取れば、放物線を描く投射体は x_{k+1} = F x_k で完全に書ける。減衰つきのバネ振動（サイン波）も同様で、振動＝曲がった動き＝非線形、ではない。サイン波は線形システムの典型的な出力である。</p>
+<p><b>直進していても非線形な例</b>：ターゲットが完全な直線運動でも、レーダーの観測が距離とベアリング角なら、観測方程式が h(x) = (√(x²+y²), atan2(y,x)) となり非線形。運動は直線でもEKFが要る。</p>
+
+<h2>本書の題材：硬化バネ</h2>
+<p>本書では「長さによってバネ定数が変わるバネ」を教材にする。復元力を次の形にすると、非線形性の強さが係数 α ひとつで連続的に調整できる。</p>
+<div class="eq">F(x) = −k x (1 + α x²)      実効バネ定数 k_eff = k(1 + αx²)</div>
+<p>α = 0 なら普通の線形バネ。α &gt; 0 では変位が大きいほど硬くなる（硬化バネ・Duffing型）。なお本物の弾塑性は履歴（ヒステリシス）を持つ経路依存の現象でずっと複雑だが、「変位で剛性が変わる」という本質はこの単純化で捉えられる。下の曲線が反るほど、状態遷移を行列で書こうとしたときに成分へ x² が入り込む——テスト不合格の度合いが深まる。</p>
+
+<div class="widget">
+<p class="wt">FIG 1-1 復元力カーブと非線形性</p>
+<div class="row"><span class="lbl">非線形係数 α</span><input type="range" id="w1a" min="0" max="3" step="0.1" value="1.5"><span class="val" id="w1av">1.5</span></div>
+<canvas id="w1c" style="height:240px"></canvas>
+</div>
+
+<div class="pager"><span></span><button data-go="1">第2講　バネ実験室 →</button></div>
+</section>
+
+<section class="page" id="p1">
+<p class="chap">第2講</p>
+<h1>バネ実験室 — KF・EKF・UKFを走らせる</h1>
+<p class="lede">同じ観測列を3つのフィルタに食わせて競争させる。KFだけは世界が線形だと信じ続ける。</p>
+
+<p>質量1・減衰つきのバネ振動子を真のシステムとし、観測できるのは<b>位置のみ</b>（グレーの点、ノイズσ付き）。3つのフィルタが同じ観測列から状態 [位置, 速度] を推定する。</p>
+<ul class="exp">
+<li><span style="color:var(--kf)">■</span> <b>KF</b>：常に線形バネ（α=0）というモデルを信じ続ける。非線形モードではモデル不一致が起きる。</li>
+<li><span style="color:var(--ekf)">■</span> <b>EKF</b>：正しい非線形モデルを知っていて、現在の推定値でヤコビ行列を作り局所線形化する。</li>
+<li><span style="color:var(--ukf)">■</span> <b>UKF</b>：シグマ点5個を非線形モデルにそのまま通す。</li>
+</ul>
+<p>振動が減衰しきると自動で「つつき」が入る。RMSEは直近300ステップの位置推定誤差。</p>
+
+<div class="widget">
+<p class="wt">FIG 2-1 フィルタ競争シミュレータ</p>
+<div class="row">
+  <button id="w2lin">線形バネ</button><button id="w2nl" class="seg-on">非線形バネ（硬化）</button>
+  <span style="flex:1"></span>
+  <button id="w2kick">つつく</button><button id="w2play">⏸ 停止</button><button id="w2rst">↺ リセット</button>
+</div>
+<div class="row">
+  <span class="lbl">非線形係数 α</span><input type="range" id="w2a" min="0" max="3" step="0.1" value="1.5"><span class="val" id="w2av">1.5</span>
+  <span class="lbl">観測ノイズ σ</span><input type="range" id="w2z" min="0.05" max="0.8" step="0.05" value="0.30"><span class="val" id="w2zv">0.30</span>
+</div>
+<div class="leg">
+  <span><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="w2ck" checked><span class="sw" style="background:var(--kf)"></span>KF（線形固定）</label></span>
+  <span><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="w2ce" checked><span class="sw" style="background:var(--ekf)"></span>EKF</label></span>
+  <span><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="w2cu" checked><span class="sw" style="background:var(--ukf)"></span>UKF</label></span>
+  <span><span class="sw line" style="background:var(--ink)"></span>真値</span>
+  <span><span class="sw dot" style="background:var(--obs)"></span>観測</span>
+</div>
+<canvas id="w2s" style="height:104px"></canvas>
+<canvas id="w2t" style="height:220px;margin-top:6px"></canvas>
+<div class="cards">
+  <div class="card"><div class="ct"><span class="sw" style="background:var(--kf)"></span> KF 位置RMSE</div><div class="cvv" id="w2rk">–</div></div>
+  <div class="card"><div class="ct"><span class="sw" style="background:var(--ekf)"></span> EKF 位置RMSE</div><div class="cvv" id="w2re">–</div></div>
+  <div class="card"><div class="ct"><span class="sw" style="background:var(--ukf)"></span> UKF 位置RMSE</div><div class="cvv" id="w2ru">–</div></div>
+</div>
+</div>
+
+<h2>三つの実験</h2>
+<ul class="exp">
+<li><span class="en">実験1：線形バネにする。</span>3本の推定線がほぼ完全に重なる。線形システムではKFが理論的に最適で、EKFもUKFもKFに一致する（線形化しても元のまま、シグマ点を線形写像に通しても平均・分散が厳密に伝播する）。</li>
+<li><span class="en">実験2：非線形バネで α を上げる。</span>KFがずれ始める。硬化バネは振幅が大きいほど実効剛性が上がって速く振動するのに、KFのモデルは一定周期を仮定しているため位相と振幅が合わない。観測で引き戻されるので発散はしないが、RMSEに差が出る。</li>
+<li><span class="en">実験3：α を大きくしたまま σ も上げる。</span>観測による補正が弱まり、モデルの良し悪しがより効く。この問題設定ではEKFとUKFの差は小さめだが、不確かさPが広がる場面ではUKFがわずかに安定する傾向が見える。差が本当に開くのは強い非線形観測（レーダー等）や、Pが大きいまま強い曲率を通るケースである。</li>
+</ul>
+
+<div class="key"><p class="kt">なぜKFはこのシミュレーション全体で「線形の前提」に収まるのか</p>
+<p>線形モードでは、状態遷移は定数行列、観測は z = [1,0]·x + v、ランダムな「つつき」やプロセスノイズも加法的な外乱（x_{k+1} = Fx_k + w の w に収まる）で線形性を壊さない。システム・観測・ノイズすべてがKFの前提に収まり、KFが最適になる条件が揃っている。</p></div>
+
+<div class="pager"><button data-go="0">← 第1講</button><button data-go="2">第3講　位相空間とシグマ点 →</button></div>
+</section>
+
+<section class="page" id="p2">
+<p class="chap">第3講</p>
+<h1>予測を解剖する — 位相空間とシグマ点</h1>
+<p class="lede">フィルタの1サイクル（予測→更新）のうち、非線形性が牙をむく「予測」だけを切り出して観察する。</p>
+
+<p>この図の平面は<b>状態空間 (位置x, 速度v)</b> である。1点が「今この瞬間のシステムの完全な状態」を表す。左下の点線の小円が初期の推定分布 N(x̂₀, P₀)、その上の緑の点5個がUKFのシグマ点。時間を進めると分布が非線形ダイナミクスで運ばれて歪む。楕円は各手法が主張する±2σの範囲だ。</p>
+
+<div class="key"><p class="kt">灰色の点の正体（第2講との違いに注意）</p>
+<p>第2講の灰色は観測値 z（フィルタへの入力）だった。この図の灰色は<b>モンテカルロ粒子</b>——「初期状態がここだったとしたら？」という仮説を800通りサンプルし、真の運動方程式で運んだもの。真の分布を可視化する神の視点であり、フィルタはこれを見ていない。観測はこの図には登場しない（観測は位置のみのスカラーで、この平面では点ではなく「x=zの縦線」になる。更新ステップとは、予測で広がった楕円をその縦線の情報で絞る操作である）。</p></div>
+
+<div class="widget">
+<p class="wt">FIG 3-1 不確かさの伝播：MC粒子 vs EKF vs UKF</p>
+<div class="row">
+  <span class="lbl">非線形係数 α</span><input type="range" id="w3a" min="0" max="3" step="0.1" value="2.0"><span class="val" id="w3av">2.0</span>
+  <span class="lbl">初期不確かさ σ₀</span><input type="range" id="w3s" min="0.08" max="0.9" step="0.02" value="0.40"><span class="val" id="w3sv">0.40</span>
+</div>
+<div class="row"><span class="lbl">伝播時間</span><input type="range" id="w3t" min="0.1" max="1.6" step="0.05" value="0.8"><span class="val" id="w3tv">0.80</span><span class="lbl">秒</span></div>
+<div class="leg">
+  <span><span class="sw dot" style="background:var(--obs)"></span>MC粒子（真の分布）</span>
+  <span><span class="sw" style="background:var(--ekf)"></span>EKF楕円</span>
+  <span><span class="sw" style="background:var(--ukf)"></span>UKFシグマ点→楕円</span>
+  <span><span class="sw line" style="background:var(--ink)"></span>MC実測の平均・共分散</span>
+</div>
+<canvas id="w3c" style="height:380px"></canvas>
+</div>
+
+<ul class="exp">
+<li><span class="en">σ₀ と α を両方大きく：</span>粒子雲がバナナ状に曲がり、EKF楕円が雲からずれる。EKFは初期平均の1点だけでヤコビ行列を評価するので、分布の端が違う速さで運ばれることを知らない。シグマ点は端（±√3σ₀）にも配置され、端の非線形性を実際に体験してから再構成する。</li>
+<li><span class="en">σ₀ を小さく：</span>狭い範囲では非線形関数もほぼ直線に見え、EKFとUKFが一致する。「EKFの近似が効くのはPが小さいとき」の図示。</li>
+<li><span class="en">α = 0：</span>粒子雲はガウス形を保ったまま運ばれ、3つの楕円が完全に重なる。</li>
+</ul>
+
+<h2>雲の読み方</h2>
+<p>粒子1個は「真の状態かもしれない候補」＝(位置,速度)のペアひと組。800個の集まりは対応関係ではなく<b>確率分布</b>で、密なところほど真の状態がいる確率が高い。雲が斜めに傾いているのは位置と速度の<b>相関</b>で、これを数値として担うのが共分散行列Pの非対角成分だ。位置しか観測していないのに速度まで推定できるというKF系の一見不思議な能力は、この相関（位置の情報が速度へ流れる回路）が支えている。</p>
+<p>最後に正直な注意点をひとつ。UKFの楕円が真の平均・共分散を良く捉えても、バナナ状の雲そのものは楕円では表現できない。EKFもUKFも「分布はガウス」という近似の中で戦っていて、UKFはその平均と共分散をより正確に運ぶだけである。分布の形自体を追うのがパーティクルフィルタで、画面の800個の粒子はほぼそのままPFの内部表現だ。</p>
+
+<div class="pager"><button data-go="1">← 第2講</button><button data-go="3">第4講　EKFの接線 →</button></div>
+</section>
+
+<section class="page" id="p3">
+<p class="chap">第4講</p>
+<h1>EKFの接線 — どこの、何の接線か</h1>
+<p class="lede">EKFの心臓部。答え：状態遷移関数のグラフの、現在の推定値の位置での接線である。</p>
+
+<p><b>何の接線か。</b>状態遷移関数 f、つまり「今の状態 → 次の状態」を与える関数のグラフの接線である。一般には f は多次元関数なので接線の正式な姿は<b>ヤコビ行列</b>（偏微分を並べた行列）だが、本書のバネでは非線形性の出どころが復元力カーブ F(x) ただ一つなので、文字通りあの曲線の接線だと思ってよい。</p>
+<p><b>どこでの接線か。</b><b>現在の推定値 x̂ の位置</b>での接線である。真の位置ではない——真の位置は知らないのだから。推定がずれていると「間違った場所の接線」で近似することになり、それがさらに推定をずらす。EKF特有の発散はここから入る。</p>
+
+<div class="widget">
+<p class="wt">FIG 4-1 接線と線形化誤差</p>
+<div class="row">
+  <span class="lbl">推定位置 x̂</span><input type="range" id="w4x" min="-2" max="2" step="0.05" value="1.10"><span class="val" id="w4xv">1.10</span>
+  <span class="lbl">不確かさ σ</span><input type="range" id="w4s" min="0.05" max="0.8" step="0.05" value="0.40"><span class="val" id="w4sv">0.40</span>
+</div>
+<div class="row"><span class="lbl">非線形係数 α</span><input type="range" id="w4a" min="0" max="3" step="0.1" value="1.5"><span class="val" id="w4av">1.5</span></div>
+<div class="leg">
+  <span><span class="sw line" style="background:var(--ink)"></span>真の復元力カーブ F(x)</span>
+  <span><span class="sw line" style="background:var(--ekf)"></span>x̂での接線（EKFが信じる世界）</span>
+  <span><span class="sw dot" style="background:var(--ukf)"></span>シグマ点が味見する場所</span>
+</div>
+<canvas id="w4c" style="height:320px"></canvas>
+<div class="cards">
+  <div class="card"><div class="ct">接線の傾きの大きさ（局所バネ定数 k(1+3αx̂²)）</div><div class="cvv" id="w4k">–</div></div>
+  <div class="card"><div class="ct">±2σ端での力の食い違い</div><div class="cvv" id="w4e">–</div></div>
+</div>
+</div>
+
+<p>接線の傾きの大きさは「その場所での実効的なバネ定数」で、ヤコビ行列の左下成分がまさにこれである。</p>
+<div class="eq">F_jac = ⎡ 1                   Δt        ⎤
+        ⎣ −k(1+3αx̂²)/m·Δt    1−(c/m)Δt ⎦</div>
+<p>つまりEKFの正体は「<b>毎ステップ、いま推定している位置で測った局所バネ定数の線形バネに、系をすり替える</b>」操作である。固定行列では書けない系に対して、その場しのぎの行列を毎回作り直している。</p>
+
+<div class="key"><p class="kt">誤差の法則</p>
+<p>σを広げると、±2σの帯の端で曲線と接線の食い違いが伸びる。EKFの近似誤差はおおよそ <b>分布の広がり × 曲率</b> で決まる。σが小さければ端でも接線とほぼ一致する——第3講でEKFとUKFが一致した状況と同じである。緑の点（シグマ点の味見場所）は常に黒い曲線の上、つまり真の関数値を使う。接線上の値との縦のギャップこそ、第3講でEKFの楕円だけがずれた理由の最小構成だ。</p></div>
+
+<div class="pager"><button data-go="2">← 第3講</button><button data-go="4">第5講　UKFが運ぶもの →</button></div>
+</section>
+
+<section class="page" id="p4">
+<p class="chap">第5講</p>
+<h1>UKFが本当に運ぶもの</h1>
+<p class="lede">「UKFは5点を並列に持ち続ける」——惜しいが違う。ステップ間で持ち越される情報はEKFと完全に同一である。</p>
+
+<p><b>EKFが運ぶもの：平均 x̂ と共分散 P のペアひと組。UKFが運ぶものも：平均 x̂ と共分散 P のペアひと組。</b>シグマ点はただの裸の点（数値ベクトル＋重み）で、個別の共分散は持たず、ステップをまたいで生き残らない。毎ステップ作り直しては捨てられる。違うのは「Pを1ステップ先に運ぶ運び方」だけだ。</p>
+
+<div class="eq">EKFの1ステップ
+  1. x̂ を非線形関数 f に通す → 新しい x̂
+  2. P は f に通せないので、接線＝ヤコビ行列 F を作り
+     P ← F P Fᵀ + Q という行列演算で変形する
+
+UKFの1ステップ
+  1. (x̂, P) を開梱：P の平方根から 2n+1 個のシグマ点に展開
+  2. 各点をそれぞれ f に通す（点なら関数に入れられる）
+  3. 通過後の点の重み付き平均 → 新しい x̂
+     重み付きの散らばり → 新しい P（＋Q）
+  4. シグマ点は廃棄</div>
+
+<div class="widget">
+<p class="wt">FIG 5-1 UKFの1サイクル（段階再生）</p>
+<div class="row"><button id="w5next">次の段階へ →</button><button id="w5rst">最初から</button><span class="lbl" id="w5cap" style="flex:1">段階 0/3 — フィルタが運んでいるのは楕円（x̂とP）ひとつだけ</span></div>
+<canvas id="w5c" style="height:300px"></canvas>
+</div>
+
+<p>ポイントは、新しい共分散が「各点の共分散を集めたもの」ではなく、<b>点たちの散らばりそのものから測り直したもの</b>だということ。荷物の比喩で言えば、Pというスーツケースを、EKFは「変換行列というラベルを貼ってそのまま輸送」、UKFは「中身を5個のサンプルにばらして個別に輸送し、到着地で詰め直す」。ばらして運ぶと、輸送経路（非線形関数）が場所によって荷物をどう歪めるかが自然に反映される。図の破線は真の分布の輪郭を関数に通した姿で、再構成された楕円がそれを近似しきれない（バナナは表現できない）ことも見て取れる。</p>
+
+<div class="key"><p class="kt">三手法を一本の軸で</p>
+<p>非線形関数を味見する点の数：<b style="color:var(--ekf)">EKF＝1点（接線）</b> → <b style="color:var(--ukf)">UKF＝2n+1点（分布の代表点）</b> → <b>パーティクルフィルタ＝数百〜数万点（分布そのもの）</b>。右に行くほど非線形性・非ガウス性に強く、計算コストが増す。点が個別に生き続けて世代をまたぐのはPFだけである。EKFとUKFは「ガウス近似を維持する」同じ土俵にいて、味見の丁寧さだけが違う。</p></div>
+
+<div class="pager"><button data-go="3">← 第4講</button><button data-go="5">第6講　ロボットの非線形性 →</button></div>
+</section>
+
+<section class="page" id="p5">
+<p class="chap">第6講</p>
+<h1>ロボティクスの非線形性はどこから来るか</h1>
+<p class="lede">「すべての情報が正しければ非線形にならないのでは？　分散が非線形性を生む？」——半分だけ本質を突いた問いに答える。</p>
+
+<p>まず結論。<b>分散は非線形性を生まない。</b>非線形性は f と h の数式の性質で、ノイズゼロでも決まっている。逆に線形システムにいくらノイズを盛っても非線形にはならない。では分散は何をするのか——第4講の法則「近似誤差 ≒ 広がり × 曲率」を思い出せば、分散は<b>既にある非線形性がどれだけ痛手になるかを決める増幅率</b>である。P→0の極限ではEKFは非線形系でも実質厳密になる。「情報が完全なら問題にならない」という直感は、この部分を正しく嗅ぎ取っている。ただしその場合も系は非線形のままで、単に線形近似が無償で済むだけだ。</p>
+<p>そして本題。位置・速度・加速度だけの並進運動を位置センサで直接測るなら、<b>本当に線形</b>である（等速度・等加速度モデルは素のKFで済み、実務でもそうする）。非線形性の入り口は主に2か所だ。</p>
+
+<h2>入り口1：姿勢（向き）が状態に入った瞬間</h2>
+<p>ロボットは向いている方向にしか進めない。機首方位 θ を状態に入れると、前進速度 v から世界座標の移動への変換に cosθ, sinθ が現れる。</p>
+<div class="eq">x_{k+1} = x_k + vΔt·cosθ,   y_{k+1} = y_k + vΔt·sinθ,   θ_{k+1} = θ_k + ωΔt</div>
+<p>行列で書こうとすると成分に状態 θ 自身が入る——第1講のテスト不合格。しかも根は深い。回転はそもそも<b>ベクトルとして足せない量</b>である。3次元では「x軸で90°→y軸で90°」と順序を入れ替えると結果が違う。回転群SO(3)という曲がった空間の住人を状態に入れた時点で、線形モデルの前提は原理的に崩れる。角度の359°と1°が隣同士という巻き付き問題も同根だ。</p>
+
+<h2>入り口2：センサの幾何</h2>
+<p>センサは位置を直接くれず、幾何量をくれる。ランドマークへの距離 r = √(Δx²+Δy²) と相対方位 atan2(Δy,Δx)−θ、カメラの透視投影 u = f·X/Z（割り算）、GPSの擬似距離。状態が線形に動いていても観測方程式 h が非線形になる。</p>
+
+<div class="widget">
+<p class="wt">FIG 6-1 移動ロボット：状態遷移と観測、二つの入り口</p>
+<div class="row">
+  <span class="lbl">機首方位 θ</span><input type="range" id="w6t" min="0" max="360" step="1" value="35"><span class="val" id="w6tv">35°</span>
+  <span class="lbl">ロボット位置 x</span><input type="range" id="w6x" min="-2" max="2" step="0.05" value="-0.8"><span class="val" id="w6xv">-0.80</span>
+</div>
+<canvas id="w6c" style="height:300px"></canvas>
+<div class="cards">
+  <div class="card"><div class="ct">状態遷移：1ステップの移動 vΔt·(cosθ, sinθ)</div><div class="cvv" id="w6m">–</div></div>
+  <div class="card"><div class="ct">観測：距離 r = √(Δx²+Δy²)</div><div class="cvv" id="w6r">–</div></div>
+  <div class="card"><div class="ct">観測：相対方位 φ = atan2 − θ</div><div class="cvv" id="w6b">–</div></div>
+</div>
+</div>
+
+<p>第3の入り口として物理そのものもある：空気抵抗 ∝ v²、摩擦、マニピュレータ動力学の慣性行列 M(q)、接触。高速・高精度になるほど無視できない。逆に言えば、天井カメラで台車の(x,y)を直接測る設定なら、回転を状態に入れない限り線形KFで足りる。「非線形性が f と h のどの項から来たか」を特定するのが、フィルタ設計の最初の仕事である。</p>
+
+<div class="key"><p class="kt">帰結</p>
+<p>現実のロボット・ドローン・自動車の状態推定器はほぼ例外なくEKFかその親戚である。教科書で最初に習う線形KFが実務でそのまま使える場面のほうがむしろ少数派、という逆転が起きている。フィルタリングという問題は「非線形性 × 不確かさ」の掛け算の上に立ち、非線形性を供給するのはモデルの数式、それを問題に昇格させるのが分散——役割分担はこうなっている。</p></div>
+
+<div class="pager"><button data-go="4">← 第5講</button><button data-go="6">第7講　フィルタの選び方 →</button></div>
+</section>
+
+<section class="page" id="p6">
+<p class="chap">第7講</p>
+<h1>フィルタの選び方 — コスト・労力・限界</h1>
+<p class="lede">UKFは重い。ただし「どれくらい」を正しく知っておくと、選択が実務的になる。</p>
+
+<p>UKFがEKFより重いのは事実だが、<b>せいぜい2〜3倍程度で、計算量のオーダーは同じ</b>である。状態次元 n として1ステップのコストを分解すると、EKFは f の評価1回＋ヤコビ行列＋FPFᵀ（行列積 O(n³)）。UKFはコレスキー分解（O(n³/3)、EKFにない追加分）＋ f の評価 2n+1 回＋点群からの再構成（O(n³)）。どちらも支配項は O(n³) で、定数倍の差だ。</p>
+<p>むしろ比較の勘所は計算時間以外にある。</p>
+<ul class="exp">
+<li><span class="en">f の評価回数。</span>f が重い関数（複雑な動力学シミュレーション等）だと 1回 vs 2n+1回 の差が効く。</li>
+<li><span class="en">ヤコビ行列を誰が作るか。</span>EKFは接線を人間が紙の上で微分して用意する必要がある。複雑なモデルでは導出が大変でバグの温床になる。数値微分で逃げると f を n+1 回評価することになり、コストはUKFとほぼ同じになってしまう。「UKFは微分不要」という利点は計算時間の差額とほぼ相殺の関係にあり、実務でUKFが選ばれる理由の多くは速度ではなく「微分の導出・保守が要らない」「接線より近似が上等」という工学的な楽さである。</li>
+<li><span class="en">次元 n が大きいとき。</span>EKF-SLAMのように状態が数千次元だとシグマ点も数千個、コレスキーも巨大になる。EKFはヤコビ行列の疎構造を利用した高速化がしやすく、大規模問題で生き残っている理由のひとつ。</li>
+</ul>
+
+<table>
+<tr><th>手法</th><th>非線形の扱い</th><th>ステップ間で運ぶもの</th><th>fの味見</th><th>コスト</th><th>主な弱点</th></tr>
+<tr><td class="f-kf">KF</td><td>扱えない（線形前提）</td><td>x̂ と P</td><td>—</td><td>基準</td><td>非線形系でモデル不一致</td></tr>
+<tr><td class="f-ekf">EKF</td><td>x̂での接線（ヤコビ行列）</td><td>x̂ と P</td><td>1点</td><td>≈KF</td><td>広がり×曲率で誤差、微分の導出が必要、誤った線形化点で発散</td></tr>
+<tr><td class="f-ukf">UKF</td><td>シグマ点2n+1個を通す</td><td>x̂ と P</td><td>2n+1点</td><td>EKFの2〜3倍</td><td>ガウス近似は同じ（バナナは持てない）、大次元で不利</td></tr>
+<tr><td>PF</td><td>粒子で分布ごと表現</td><td>粒子N個＋重み</td><td>N点（数百〜数万）</td><td>桁違い</td><td>次元の呪い、粒子枯渇</td></tr>
+</table>
+<p>距離感としては EKF ≲ UKF ≪ PF。EKFとUKFの差は「同じ町内の隣の家」、PFは「別の県」である。</p>
+
+<h2>一歩先：誤差状態カルマンフィルタ（ESKF）</h2>
+<p>姿勢の非線形性との付き合いが洗練された結果、実務の定番になった変種。発想は「姿勢そのものを状態にするのを諦め、本命の推定値からの<b>小さなズレ</b>だけを状態にする」。ズレが小さければ回転もほぼ線形に扱える（sin δ ≈ δ）ので、非線形な本体はフィルタの外で別管理し、フィルタ自身はほぼ線形の世界で回す分業である。第4講の「σが小さければ接線近似はタダ同然」という性質を、設計として意図的に作り込んだ形と言える。IMUを使うドローンやVR機器の姿勢推定はだいたいこれだ。</p>
+
+<h2>全体のまとめ — 一本の線</h2>
+<ul class="exp">
+<li><span class="en">非線形性とは何か：</span>軌道の形ではなくモデルの数式の性質。「状態に依存しない行列で書けるか」で判定する。（第1講）</li>
+<li><span class="en">どこから来るか：</span>姿勢（cos/sin、SO(3)）とセンサ幾何（√、atan2、割り算）、そして物理。分散は非線形性を生まず、そのコストを増幅する。（第6講）</li>
+<li><span class="en">どう痛むか：</span>近似誤差 ≒ 分布の広がり × 曲率。（第3・4講）</li>
+<li><span class="en">どう対処するか：</span>接線を引く＝EKF、代表点で味見する＝UKF、分布ごと粒子で持つ＝PF、ズレだけ推定して広がりを常に小さく保つ＝ESKF。運ぶ荷物はKF・EKF・UKFすべて x̂ と P のひと組で変わらない。（第2・5・7講）</li>
+</ul>
+
+<div class="pager"><button data-go="5">← 第6講</button><span></span></div>
+</section>
+
+</main>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const INK="#23241F",MUT="#9A9D93",LN="#DCDED6",LN2="#C4C7BC",KF="#2E7CC4",EK="#D4562B",UK="#178A66",ACB="#EEF0EA",PANEL="#FFFFFF";
+const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const dpr=window.devicePixelRatio||1;
+function fit(c){const r=c.getBoundingClientRect();if(r.width<2)return;c.width=Math.round(r.width*dpr);c.height=Math.round(parseFloat(getComputedStyle(c).height)*dpr);}
+function ctx(c){const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);return g;}
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function arrow(g,x1,y1,x2,y2,col,lw){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=lw;
+ g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+ const a=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2,y2);
+ g.lineTo(x2-9*Math.cos(a-.4),y2-9*Math.sin(a-.4));g.lineTo(x2-9*Math.cos(a+.4),y2-9*Math.sin(a+.4));
+ g.closePath();g.fill();}
+function ellipse(g,mn,P,X,Y,col,dash,lw){
+ const tr=P[0][0]+P[1][1],det=P[0][0]*P[1][1]-P[0][1]*P[1][0];
+ const d2=Math.sqrt(Math.max(tr*tr/4-det,0)),l1=tr/2+d2,l2=tr/2-d2;
+ const th=Math.abs(P[0][1])<1e-12?0:Math.atan2(l1-P[0][0],P[0][1]);
+ const r1=2*Math.sqrt(Math.max(l1,1e-12)),r2=2*Math.sqrt(Math.max(l2,1e-12));
+ g.strokeStyle=col;g.lineWidth=lw;if(dash)g.setLineDash(dash);
+ g.beginPath();
+ for(let i=0;i<=72;i++){const t=i/72*2*Math.PI;
+  const ex=r1*Math.cos(t)*Math.cos(th)-r2*Math.sin(t)*Math.sin(th);
+  const ev=r1*Math.cos(t)*Math.sin(th)+r2*Math.sin(t)*Math.cos(th);
+  const px=X(mn[0]+ex),py=Y(mn[1]+ev);i?g.lineTo(px,py):g.moveTo(px,py);}
+ g.closePath();g.stroke();g.setLineDash([]);}
+
+const pages=[...document.querySelectorAll(".page")],links=[...document.querySelectorAll("nav a")];
+function go(i){pages.forEach((p,j)=>p.classList.toggle("on",i===j));
+ links.forEach((a,j)=>a.classList.toggle("on",i===j));
+ window.scrollTo(0,0);requestAnimationFrame(()=>{fitAll();drawAll();});}
+links.forEach(a=>a.onclick=e=>{e.preventDefault();go(+a.dataset.p);});
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(+b.dataset.go));
+
+const kk=4,mM=1,cD=.18;
+function forceF(x,a){return -kk*x*(1+a*x*x);}
+
+let w1a=1.5;
+function drawW1(){const c=$("w1c");if(!c.width)return;const g=ctx(c);
+ const w=c.width/dpr,h=parseFloat(getComputedStyle(c).height);g.clearRect(0,0,w,h);
+ const R=2.6,FM=kk*R*(1+3*R*R)*.5;
+ const X=x=>w/2+x/R*(w/2-20),Y=f=>h/2-Math.max(-1,Math.min(1,f/FM))*(h/2-16);
+ g.strokeStyle=LN;g.lineWidth=1;
+ g.beginPath();g.moveTo(6,h/2);g.lineTo(w-6,h/2);g.moveTo(X(0),6);g.lineTo(X(0),h-6);g.stroke();
+ g.setLineDash([4,4]);g.strokeStyle=MUT;g.lineWidth=1.2;g.beginPath();
+ g.moveTo(X(-R),Y(kk*R));g.lineTo(X(R),Y(-kk*R));g.stroke();g.setLineDash([]);
+ g.strokeStyle=INK;g.lineWidth=2;g.beginPath();
+ for(let i=0;i<=100;i++){const x=-R+2*R*i/100,f=forceF(x,w1a);
+  i?g.lineTo(X(x),Y(f)):g.moveTo(X(x),Y(f));}
+ g.stroke();
+ g.fillStyle=MUT;g.font="11px 'IBM Plex Mono',monospace";g.textAlign="right";
+ g.fillText("x",w-10,h/2-8);g.textAlign="left";g.fillText("F(x)",X(0)+8,16);
+ g.fillText("点線 = 線形バネ（α=0）",X(0)+8,h-12);}
+$("w1a").oninput=e=>{w1a=+e.target.value;$("w1av").textContent=w1a.toFixed(1);drawW1();};
+
+const W2={dt:.025,alpha:1.5,sigZ:.3,sigA:.5,nl:true,run:!RM,z:0,fc:0,
+ T:{x:1.6,v:0},bT:[],bZ:[],bK:[],bE:[],bU:[],MAXN:360,RANGE:2.8};
+function mkF(){return{x:0,v:0,P:[[4,0],[0,4]],err:[]};}
+W2.FK=mkF();W2.FE=mkF();W2.FU=mkF();
+function acc2(x,v,a){return(-kk*x*(1+a*x*x)-cD*v)/mM;}
+function fstep2(x,v,a){return[x+v*W2.dt,v+acc2(x,v,a)*W2.dt];}
+function Qm2(){return[[1e-6,0],[0,W2.sigA*W2.sigA*W2.dt+1e-5]];}
+function fpf(F,P,Q){const a=F[0][0],b=F[0][1],c=F[1][0],d=F[1][1];
+ const q00=a*P[0][0]+b*P[1][0],q01=a*P[0][1]+b*P[1][1];
+ const q10=c*P[0][0]+d*P[1][0],q11=c*P[0][1]+d*P[1][1];
+ return[[q00*a+q01*b+Q[0][0],q00*c+q01*d+Q[0][1]],[q10*a+q11*b+Q[1][0],q10*c+q11*d+Q[1][1]]];}
+function upd2(f,px,pv,P){const R=W2.sigZ*W2.sigZ,S=P[0][0]+R,K0=P[0][0]/S,K1=P[1][0]/S,r=W2.z-px;
+ f.x=px+K0*r;f.v=pv+K1*r;
+ f.P=[[(1-K0)*P[0][0],(1-K0)*P[0][1]],[P[1][0]-K1*P[0][0],P[1][1]-K1*P[0][1]]];}
+function stepKF2(f,a){const p=fstep2(f.x,f.v,a),dt=W2.dt;
+ const F=[[1,dt],[-kk*(1+3*a*f.x*f.x)/mM*dt,1-cD/mM*dt]];
+ upd2(f,p[0],p[1],fpf(F,f.P,Qm2()));}
+function stepUKF2(f,a){const s=3,P=f.P;
+ const l00=Math.sqrt(Math.max(s*P[0][0],1e-9)),l10=s*P[1][0]/l00,l11=Math.sqrt(Math.max(s*P[1][1]-l10*l10,1e-9));
+ const pts=[[f.x,f.v],[f.x+l00,f.v+l10],[f.x-l00,f.v-l10],[f.x,f.v+l11],[f.x,f.v-l11]];
+ const pr=pts.map(p=>fstep2(p[0],p[1],a)),w=[1/3,1/6,1/6,1/6,1/6];
+ let mx=0,mv=0;pr.forEach((p,i)=>{mx+=w[i]*p[0];mv+=w[i]*p[1];});
+ let p00=0,p01=0,p11=0;
+ pr.forEach((p,i)=>{const dx=p[0]-mx,dv=p[1]-mv;p00+=w[i]*dx*dx;p01+=w[i]*dx*dv;p11+=w[i]*dv*dv;});
+ const Q=Qm2();upd2(f,mx,mv,[[p00+Q[0][0],p01],[p01,p11+Q[1][1]]]);}
+function rk4_2(){const a=W2.nl?W2.alpha:0,T=W2.T,dt=W2.dt,f=(x,v)=>acc2(x,v,a);
+ const k1v=f(T.x,T.v),k1x=T.v;
+ const k2v=f(T.x+k1x*dt/2,T.v+k1v*dt/2),k2x=T.v+k1v*dt/2;
+ const k3v=f(T.x+k2x*dt/2,T.v+k2v*dt/2),k3x=T.v+k2v*dt/2;
+ const k4v=f(T.x+k3x*dt,T.v+k3v*dt),k4x=T.v+k3v*dt;
+ T.x+=dt/6*(k1x+2*k2x+2*k3x+k4x);T.v+=dt/6*(k1v+2*k2v+2*k3v+k4v);
+ T.v+=randn()*W2.sigA*Math.sqrt(dt);}
+function simStep2(){const T=W2.T;
+ if(Math.abs(T.x)<.25&&Math.abs(T.v)<.35)T.v+=(Math.random()<.5?-1:1)*(2.4+Math.random()*1.2);
+ rk4_2();W2.z=T.x+randn()*W2.sigZ;
+ const aE=W2.nl?W2.alpha:0;
+ stepKF2(W2.FK,0);stepKF2(W2.FE,aE);stepUKF2(W2.FU,aE);
+ [W2.FK,W2.FE,W2.FU].forEach(f=>{f.err.push((f.x-T.x)*(f.x-T.x));if(f.err.length>300)f.err.shift();});
+ W2.bT.push(T.x);W2.bZ.push(W2.z);W2.bK.push(W2.FK.x);W2.bE.push(W2.FE.x);W2.bU.push(W2.FU.x);
+ if(W2.bT.length>W2.MAXN){W2.bT.shift();W2.bZ.shift();W2.bK.shift();W2.bE.shift();W2.bU.shift();}}
+function drawW2s(){const c=$("w2s");if(!c.width)return;const g=ctx(c);
+ const w=c.width/dpr,h=parseFloat(getComputedStyle(c).height);g.clearRect(0,0,w,h);
+ const bl=44,R=W2.RANGE,PX=x=>w/2+x/R*(w/2-30);
+ g.strokeStyle=LN2;g.lineWidth=1;
+ g.beginPath();g.moveTo(12,8);g.lineTo(12,80);g.stroke();
+ g.setLineDash([3,4]);g.beginPath();g.moveTo(PX(0),10);g.lineTo(PX(0),h-20);g.stroke();g.setLineDash([]);
+ g.fillStyle=MUT;g.font="10px 'IBM Plex Mono',monospace";g.textAlign="center";g.fillText("x=0",PX(0),h-8);
+ const mx=PX(W2.T.x),n=12,x0=14,amp=6;
+ g.strokeStyle=MUT;g.lineWidth=1.5;g.beginPath();g.moveTo(x0,bl);
+ for(let i=1;i<n;i++)g.lineTo(x0+(mx-12-x0)*i/n,bl+(i%2?amp:-amp));
+ g.lineTo(mx-12,bl);g.stroke();
+ g.fillStyle=INK;g.beginPath();g.roundRect(mx-12,bl-12,24,24,4);g.fill();
+ const zx=PX(Math.max(-R,Math.min(R,W2.z))),zy=bl-27;
+ g.strokeStyle=MUT;g.lineWidth=1.2;
+ g.beginPath();g.moveTo(zx-4,zy-4);g.lineTo(zx+4,zy+4);g.moveTo(zx+4,zy-4);g.lineTo(zx-4,zy+4);g.stroke();
+ const tri=(x,col)=>{const px=PX(Math.max(-R,Math.min(R,x))),y=bl+19;
+  g.fillStyle=col;g.beginPath();g.moveTo(px,y);g.lineTo(px-6,y+8);g.lineTo(px+6,y+8);g.closePath();g.fill();};
+ if($("w2ck").checked)tri(W2.FK.x,KF);
+ if($("w2ce").checked)tri(W2.FE.x,EK);
+ if($("w2cu").checked)tri(W2.FU.x,UK);}
+function drawW2t(){const c=$("w2t");if(!c.width)return;const g=ctx(c);
+ const w=c.width/dpr,h=parseFloat(getComputedStyle(c).height);g.clearRect(0,0,w,h);
+ const R=W2.RANGE,Y=v=>h/2-Math.max(-R,Math.min(R,v))/R*(h/2-12);
+ g.strokeStyle=LN;g.lineWidth=1;
+ [[0,"0"],[2,"+2"],[-2,"-2"]].forEach(t=>{g.beginPath();g.moveTo(26,Y(t[0]));g.lineTo(w,Y(t[0]));g.stroke();
+  g.fillStyle=MUT;g.font="10px 'IBM Plex Mono',monospace";g.textAlign="right";g.fillText(t[1],22,Y(t[0])+3);});
+ g.fillStyle=MUT;g.textAlign="left";g.font="11px 'Zen Kaku Gothic New',sans-serif";
+ g.fillText("位置 x（時間 →）",30,13);
+ const st=(w-30)/W2.MAXN,X=(i,len)=>w-(len-1-i)*st;
+ g.globalAlpha=.6;g.fillStyle=MUT;
+ for(let i=0;i<W2.bZ.length;i+=2){g.beginPath();g.arc(X(i,W2.bZ.length),Y(W2.bZ[i]),1.5,0,7);g.fill();}
+ g.globalAlpha=1;
+ const line=(arr,col,lw)=>{if(arr.length<2)return;g.strokeStyle=col;g.lineWidth=lw;g.beginPath();
+  arr.forEach((v,i)=>{const x=X(i,arr.length),y=Y(v);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();};
+ line(W2.bT,INK,2);
+ if($("w2ck").checked)line(W2.bK,KF,1.4);
+ if($("w2ce").checked)line(W2.bE,EK,1.4);
+ if($("w2cu").checked)line(W2.bU,UK,1.4);}
+function cards2(){const rm=f=>f.err.length<20?"–":Math.sqrt(f.err.reduce((s,e)=>s+e,0)/f.err.length).toFixed(3);
+ $("w2rk").textContent=rm(W2.FK);$("w2re").textContent=rm(W2.FE);$("w2ru").textContent=rm(W2.FU);}
+function clearErr2(){[W2.FK,W2.FE,W2.FU].forEach(f=>f.err.length=0);}
+function setMode2(v){W2.nl=v;clearErr2();
+ $("w2nl").classList.toggle("seg-on",v);$("w2lin").classList.toggle("seg-on",!v);
+ $("w2a").disabled=!v;drawW2s();drawW2t();}
+$("w2lin").onclick=()=>setMode2(false);
+$("w2nl").onclick=()=>setMode2(true);
+$("w2kick").onclick=()=>{W2.T.v+=(Math.random()<.5?-1:1)*3;};
+$("w2play").onclick=()=>{W2.run=!W2.run;$("w2play").textContent=W2.run?"⏸ 停止":"▶ 再生";};
+$("w2rst").onclick=()=>{W2.T={x:1.6,v:0};W2.FK=mkF();W2.FE=mkF();W2.FU=mkF();
+ W2.bT.length=W2.bZ.length=W2.bK.length=W2.bE.length=W2.bU.length=0;drawW2s();drawW2t();cards2();};
+$("w2a").oninput=e=>{W2.alpha=+e.target.value;$("w2av").textContent=W2.alpha.toFixed(1);clearErr2();};
+$("w2z").oninput=e=>{W2.sigZ=+e.target.value;$("w2zv").textContent=W2.sigZ.toFixed(2);clearErr2();};
+["w2ck","w2ce","w2cu"].forEach(id=>$(id).onchange=()=>{drawW2s();drawW2t();});
+if(RM)$("w2play").textContent="▶ 再生";
+(function loop(){if(W2.run&&pages[1].classList.contains("on")){
+  simStep2();simStep2();drawW2s();drawW2t();if(++W2.fc%12===0)cards2();}
+ requestAnimationFrame(loop);})();
+
+const W3={a:2,s0:.4,Tp:.8,dt:.02,N:800,M0:[1.2,0],seeds:[]};
+for(let i=0;i<W3.N;i++)W3.seeds.push([randn(),randn()]);
+function prop3(x,v,tt){const n=Math.round(tt/W3.dt),dt=W3.dt;
+ for(let i=0;i<n;i++){const nx=x+v*dt,nv=v+acc2(x,v,W3.a)*dt;x=nx;v=nv;}
+ return[x,v];}
+function propJ3(x,v,tt){const n=Math.round(tt/W3.dt),dt=W3.dt;
+ let P=[[W3.s0*W3.s0,0],[0,W3.s0*W3.s0]];
+ for(let i=0;i<n;i++){
+  const F=[[1,dt],[-kk*(1+3*W3.a*x*x)/mM*dt,1-cD/mM*dt]];
+  P=fpf(F,P,[[0,0],[0,0]]);
+  const nx=x+v*dt,nv=v+acc2(x,v,W3.a)*dt;x=nx;v=nv;}
+ return{m:[x,v],P:P};}
+function meanCov(pts,w){let mx=0,mv=0;
+ pts.forEach((p,i)=>{const wi=w?w[i]:1/pts.length;mx+=wi*p[0];mv+=wi*p[1];});
+ let p00=0,p01=0,p11=0;
+ pts.forEach((p,i)=>{const wi=w?w[i]:1/pts.length,dx=p[0]-mx,dv=p[1]-mv;
+  p00+=wi*dx*dx;p01+=wi*dx*dv;p11+=wi*dv*dv;});
+ return{m:[mx,mv],P:[[p00,p01],[p01,p11]]};}
+function crossM(g,mn,X,Y,col){g.strokeStyle=col;g.lineWidth=1.6;
+ const px=X(mn[0]),py=Y(mn[1]);
+ g.beginPath();g.moveTo(px-5,py);g.lineTo(px+5,py);g.moveTo(px,py-5);g.lineTo(px,py+5);g.stroke();}
+function drawW3(){const c=$("w3c");if(!c.width)return;const g=ctx(c);
+ const w=c.width/dpr,h=parseFloat(getComputedStyle(c).height);g.clearRect(0,0,w,h);
+ const parts=W3.seeds.map(s=>prop3(W3.M0[0]+s[0]*W3.s0,W3.M0[1]+s[1]*W3.s0,W3.Tp));
+ const L=Math.sqrt(3)*W3.s0,M0=W3.M0,ws=[1/3,1/6,1/6,1/6,1/6];
+ const ini=[[M0[0],M0[1]],[M0[0]+L,M0[1]],[M0[0]-L,M0[1]],[M0[0],M0[1]+L],[M0[0],M0[1]-L]];
+ const sig=ini.map(p=>prop3(p[0],p[1],W3.Tp));
+ const ukf=meanCov(sig,ws),ekf=propJ3(M0[0],M0[1],W3.Tp),mc=meanCov(parts);
+ let xmin=1e9,xmax=-1e9,vmin=1e9,vmax=-1e9;
+ parts.concat(ini).forEach(p=>{xmin=Math.min(xmin,p[0]);xmax=Math.max(xmax,p[0]);
+  vmin=Math.min(vmin,p[1]);vmax=Math.max(vmax,p[1]);});
+ const pad=.5,cx=(xmin+xmax)/2,cvv=(vmin+vmax)/2;
+ const sp=Math.max(xmax-xmin,(vmax-vmin)*w/h/2.1)/2+pad;
+ const X=x=>w/2+(x-cx)/sp*(w/2-28),Y=v=>h/2-(v-cvv)/(sp*2.1*h/w)*(h/2-22);
+ g.strokeStyle=LN;g.lineWidth=1;
+ g.beginPath();g.moveTo(X(0),6);g.lineTo(X(0),h-6);g.moveTo(20,Y(0));g.lineTo(w-6,Y(0));g.stroke();
+ g.fillStyle=MUT;g.font="11px 'Zen Kaku Gothic New',sans-serif";g.textAlign="left";
+ g.fillText("速度 v",X(0)+6,14);g.textAlign="right";g.fillText("位置 x",w-10,Y(0)-6);
+ g.globalAlpha=.4;g.fillStyle=MUT;
+ parts.forEach(p=>{g.beginPath();g.arc(X(p[0]),Y(p[1]),1.5,0,7);g.fill();});
+ g.globalAlpha=1;
+ ellipse(g,M0,[[W3.s0*W3.s0,0],[0,W3.s0*W3.s0]],X,Y,MUT,[4,4],1);
+ g.strokeStyle=UK;g.lineWidth=1;g.setLineDash([2,3]);
+ ini.forEach((p,i)=>{g.beginPath();g.moveTo(X(p[0]),Y(p[1]));g.lineTo(X(sig[i][0]),Y(sig[i][1]));g.stroke();});
+ g.setLineDash([]);
+ g.fillStyle=UK;
+ ini.forEach(p=>{g.beginPath();g.arc(X(p[0]),Y(p[1]),3.2,0,7);g.fill();
+  g.strokeStyle=PANEL;g.lineWidth=1;g.stroke();});
+ sig.forEach(p=>{g.beginPath();g.arc(X(p[0]),Y(p[1]),4.2,0,7);g.fill();
+  g.strokeStyle=PANEL;g.lineWidth=1.2;g.stroke();});
+ ellipse(g,mc.m,mc.P,X,Y,INK,[6,4],1.6);
+ ellipse(g,ekf.m,ekf.P,X,Y,EK,null,1.8);
+ ellipse(g,ukf.m,ukf.P,X,Y,UK,null,1.8);
+ crossM(g,mc.m,X,Y,INK);crossM(g,ekf.m,X,Y,EK);crossM(g,ukf.m,X,Y,UK);
+ g.fillStyle=MUT;g.textAlign="left";
+ g.fillText("点線の小円 = 初期分布（±2σ）とシグマ点5個",10,h-8);}
+$("w3a").oninput=e=>{W3.a=+e.target.value;$("w3av").textContent=W3.a.toFixed(1);drawW3();};
+$("w3s").oninput=e=>{W3.s0=+e.target.value;$("w3sv").textContent=W3.s0.toFixed(2);drawW3();};
+$("w3t").oninput=e=>{W3.Tp=+e.target.value;$("w3tv").textContent=W3.Tp.toFixed(2);drawW3();};
+
+const W4={xh:1.1,sg:.4,al:1.5};
+function drawW4(){const c=$("w4c");if(!c.width)return;const g=ctx(c);
+ const w=c.width/dpr,h=parseFloat(getComputedStyle(c).height);g.clearRect(0,0,w,h);
+ const R=2.6,FM=kk*R*(1+3*R*R)*.55;
+ const X=x=>w/2+x/R*(w/2-22);
+ const Y=f=>h/2-Math.max(-1,Math.min(1,f/FM))*(h/2-16);
+ const Yr=f=>h/2-f/FM*(h/2-16);
+ g.strokeStyle=LN;g.lineWidth=1;
+ g.beginPath();g.moveTo(6,Yr(0));g.lineTo(w-6,Yr(0));g.moveTo(X(0),6);g.lineTo(X(0),h-6);g.stroke();
+ g.fillStyle=MUT;g.font="11px 'Zen Kaku Gothic New',sans-serif";
+ g.textAlign="right";g.fillText("位置 x",w-10,Yr(0)-6);
+ g.textAlign="left";g.fillText("復元力 F",X(0)+6,14);
+ const x1=W4.xh-2*W4.sg,x2=W4.xh+2*W4.sg;
+ g.fillStyle=ACB;g.fillRect(X(x1),8,X(x2)-X(x1),h-16);
+ g.fillStyle=MUT;g.textAlign="center";g.fillText("x̂ ± 2σ",X(W4.xh),h-10);
+ g.strokeStyle=INK;g.lineWidth=2;g.beginPath();
+ for(let i=0;i<=100;i++){const x=-R+2*R*i/100,f=forceF(x,W4.al);
+  i?g.lineTo(X(x),Y(f)):g.moveTo(X(x),Y(f));}
+ g.stroke();
+ const s=-kk*(1+3*W4.al*W4.xh*W4.xh),f0=forceF(W4.xh,W4.al);
+ g.strokeStyle=EK;g.lineWidth=2;g.beginPath();
+ g.moveTo(X(-R),Y(f0+s*(-R-W4.xh)));g.lineTo(X(R),Y(f0+s*(R-W4.xh)));g.stroke();
+ [x1,x2].forEach(xx=>{const ft=forceF(xx,W4.al),fl=f0+s*(xx-W4.xh);
+  g.strokeStyle=MUT;g.lineWidth=1.4;g.setLineDash([3,3]);
+  g.beginPath();g.moveTo(X(xx),Y(ft));g.lineTo(X(xx),Y(fl));g.stroke();g.setLineDash([]);
+  g.fillStyle=UK;g.beginPath();g.arc(X(xx),Y(ft),4.5,0,7);g.fill();
+  g.strokeStyle=PANEL;g.lineWidth=1.2;g.stroke();
+  g.strokeStyle=EK;g.fillStyle=PANEL;g.lineWidth=1.8;
+  g.beginPath();g.arc(X(xx),Y(fl),4.5,0,7);g.fill();g.stroke();});
+ g.fillStyle=UK;g.beginPath();g.arc(X(W4.xh),Y(f0),4.5,0,7);g.fill();
+ g.strokeStyle=PANEL;g.lineWidth=1.2;g.stroke();
+ g.strokeStyle=MUT;g.lineWidth=1;
+ g.beginPath();g.moveTo(X(W4.xh),Y(f0));g.lineTo(X(W4.xh),Yr(0));g.stroke();
+ g.fillStyle=INK;g.textAlign="center";g.font="12px 'IBM Plex Mono',monospace";
+ g.fillText("x̂",X(W4.xh),Yr(0)+(f0<0?-8:14));
+ $("w4k").textContent=Math.abs(s).toFixed(2);
+ const e1=Math.abs(forceF(x1,W4.al)-(f0+s*(x1-W4.xh))),e2=Math.abs(forceF(x2,W4.al)-(f0+s*(x2-W4.xh)));
+ $("w4e").textContent=Math.max(e1,e2).toFixed(2);}
+$("w4x").oninput=e=>{W4.xh=+e.target.value;$("w4xv").textContent=W4.xh.toFixed(2);drawW4();};
+$("w4s").oninput=e=>{W4.sg=+e.target.value;$("w4sv").textContent=W4.sg.toFixed(2);drawW4();};
+$("w4a").oninput=e=>{W4.al=+e.target.value;$("w4av").textContent=W4.al.toFixed(1);drawW4();};
+
+const W5={stage:0,t:1,anim:null};
+const W5M=[-1.15,0],W5P=[[.14,.05],[.05,.09]];
+function w5f(x,y){return[x+2.35+.42*y*y,.82*y+.5*Math.sin(2.1*(x+1.15))];}
+function w5chol(P){const s=3,A00=s*P[0][0],A10=s*P[1][0],A11=s*P[1][1];
+ const l00=Math.sqrt(A00),l10=A10/l00,l11=Math.sqrt(Math.max(A11-l10*l10,1e-9));
+ return[[l00,l10],[0,l11]];}
+function w5pts(){const L=w5chol(W5P),M=W5M;
+ return[[M[0],M[1]],[M[0]+L[0][0],M[1]+L[0][1]],[M[0]-L[0][0],M[1]-L[0][1]],
+        [M[0]+L[1][0],M[1]+L[1][1]],[M[0]-L[1][0],M[1]-L[1][1]]];}
+const W5CAP=[
+ "段階 0/3 — フィルタが運んでいるのは楕円（x̂とP）ひとつだけ",
+ "段階 1/3 — Pの平方根からシグマ点5個を生成（開梱）",
+ "段階 2/3 — 各点を非線形関数 f にそのまま通す",
+ "段階 3/3 — 点の散らばりから新しいx̂とPを再構成し、点は捨てる"];
+function drawW5(){const c=$("w5c");if(!c.width)return;const g=ctx(c);
+ const w=c.width/dpr,h=parseFloat(getComputedStyle(c).height);g.clearRect(0,0,w,h);
+ const X=x=>w/2+x/2.8*(w/2-30),Y=y=>h/2-y/1.4*(h/2-26);
+ g.strokeStyle=LN;g.lineWidth=1;
+ g.beginPath();g.moveTo(6,Y(0));g.lineTo(w-6,Y(0));g.stroke();
+ g.fillStyle=MUT;g.font="11px 'Zen Kaku Gothic New',sans-serif";
+ g.textAlign="left";g.fillText("変換前",X(W5M[0])-24,20);
+ const pts=w5pts(),mp=pts.map(p=>w5f(p[0],p[1]));
+ const ws=[1/3,1/6,1/6,1/6,1/6];
+ const after=meanCov(mp,ws);
+ g.textAlign="left";g.fillText("f を通した後",X(after.m[0])-34,20);
+ const st=W5.stage,t=W5.t;
+ ellipse(g,W5M,W5P,X,Y,st>=1?LN2:INK,st>=1?[4,4]:null,st>=1?1.2:2);
+ crossM(g,W5M,X,Y,st>=1?LN2:INK);
+ arrow(g,X(-0.1),Y(0)-40,X(0.75),Y(0)-40,MUT,1.2);
+ g.fillStyle=MUT;g.textAlign="center";g.font="12px 'IBM Plex Mono',monospace";
+ g.fillText("f",X(0.32),Y(0)-48);
+ if(st>=3){const bd=[];
+  for(let i=0;i<=60;i++){const a=i/60*2*Math.PI;
+   const tr=W5P[0][0]+W5P[1][1],det=W5P[0][0]*W5P[1][1]-W5P[0][1]*W5P[1][0];
+   const d2=Math.sqrt(Math.max(tr*tr/4-det,0)),l1=tr/2+d2,l2=tr/2-d2;
+   const th=Math.atan2(l1-W5P[0][0],W5P[0][1]);
+   const ex=2*Math.sqrt(l1)*Math.cos(a)*Math.cos(th)-2*Math.sqrt(l2)*Math.sin(a)*Math.sin(th);
+   const ey=2*Math.sqrt(l1)*Math.cos(a)*Math.sin(th)+2*Math.sqrt(l2)*Math.sin(a)*Math.cos(th);
+   bd.push(w5f(W5M[0]+ex,W5M[1]+ey));}
+  g.strokeStyle=MUT;g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();
+  bd.forEach((p,i)=>{i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1]));});
+  g.closePath();g.stroke();g.setLineDash([]);
+  g.fillStyle=MUT;g.font="11px 'Zen Kaku Gothic New',sans-serif";g.textAlign="left";
+  g.fillText("破線 = 真の分布輪郭（バナナは楕円で持てない）",14,h-10);}
+ if(st>=1){const fade=st===3?.35:1;
+  pts.forEach((p,i)=>{
+   let px=p[0],py=p[1];
+   if(st>=2){px=p[0]+(mp[i][0]-p[0])*t;py=p[1]+(mp[i][1]-p[1])*t;}
+   if(st===2&&t>0){g.strokeStyle=UK;g.globalAlpha=.35;g.lineWidth=1;g.setLineDash([2,3]);
+    g.beginPath();g.moveTo(X(p[0]),Y(p[1]));g.lineTo(X(px),Y(py));g.stroke();
+    g.setLineDash([]);g.globalAlpha=1;}
+   g.globalAlpha=fade;g.fillStyle=UK;
+   g.beginPath();g.arc(X(px),Y(py),i===0?5:4.4,0,7);g.fill();
+   g.strokeStyle=PANEL;g.lineWidth=1.2;g.stroke();g.globalAlpha=1;});}
+ if(st>=3){ellipse(g,after.m,after.P,X,Y,UK,null,2);crossM(g,after.m,X,Y,UK);}}
+function w5tween(){if(RM){W5.t=1;drawW5();return;}
+ W5.t=0;const t0=performance.now();
+ function step(now){W5.t=Math.min(1,(now-t0)/500);drawW5();
+  if(W5.t<1)W5.anim=requestAnimationFrame(step);}
+ cancelAnimationFrame(W5.anim);W5.anim=requestAnimationFrame(step);}
+$("w5next").onclick=()=>{W5.stage=(W5.stage+1)%4;$("w5cap").textContent=W5CAP[W5.stage];
+ if(W5.stage===2)w5tween();else{W5.t=1;drawW5();}};
+$("w5rst").onclick=()=>{W5.stage=0;W5.t=1;$("w5cap").textContent=W5CAP[0];drawW5();};
+
+const W6={th:35*Math.PI/180,rx:-.8,ry:-.5,L:[1.3,.9],v:1};
+function drawW6(){const c=$("w6c");if(!c.width)return;const g=ctx(c);
+ const w=c.width/dpr,h=parseFloat(getComputedStyle(c).height);g.clearRect(0,0,w,h);
+ const S=Math.min(w,h*2)/5.6;
+ const X=x=>w/2+x*S,Y=y=>h/2-y*S;
+ g.strokeStyle=LN;g.lineWidth=1;
+ g.beginPath();g.moveTo(6,Y(0));g.lineTo(w-6,Y(0));g.moveTo(X(0),6);g.lineTo(X(0),h-6);g.stroke();
+ g.fillStyle=MUT;g.font="11px 'Zen Kaku Gothic New',sans-serif";g.textAlign="right";
+ g.fillText("世界座標（上から見た図）",w-10,16);
+ const th=W6.th,rx=W6.rx,ry=W6.ry,L=W6.L,v=W6.v;
+ const px=X(rx),py=Y(ry),lx=X(L[0]),ly=Y(L[1]);
+ g.setLineDash([4,4]);g.strokeStyle=MUT;g.lineWidth=1.2;
+ g.beginPath();g.moveTo(px,py);g.lineTo(lx,ly);g.stroke();g.setLineDash([]);
+ const dx=L[0]-rx,dy=L[1]-ry,r=Math.sqrt(dx*dx+dy*dy),gb=Math.atan2(dy,dx);
+ let phi=gb-th;while(phi>Math.PI)phi-=2*Math.PI;while(phi<-Math.PI)phi+=2*Math.PI;
+ g.strokeStyle=EK;g.lineWidth=1.6;
+ g.beginPath();g.arc(px,py,32,-th,-gb,phi>0);g.stroke();
+ g.fillStyle=EK;g.font="12px 'IBM Plex Mono',monospace";g.textAlign="center";
+ const ma=-(th+gb)/2;
+ g.fillText("φ",px+44*Math.cos(ma),py+44*Math.sin(ma)+4);
+ g.beginPath();g.arc(lx,ly,6,0,7);g.fill();
+ g.fillStyle=INK;g.font="12px 'Zen Kaku Gothic New',sans-serif";g.textAlign="left";
+ g.fillText("ランドマーク",lx+10,ly+4);
+ g.fillStyle=EK;g.textAlign="center";g.font="12px 'IBM Plex Mono',monospace";
+ g.fillText("r = "+r.toFixed(2),(px+lx)/2,(py+ly)/2-8);
+ const hx=Math.cos(th),hy=Math.sin(th);
+ arrow(g,px,py,px+hx*v*S*.8,py-hy*v*S*.8,UK,2);
+ g.fillStyle=UK;g.textAlign="left";g.font="12px 'Zen Kaku Gothic New',sans-serif";
+ g.fillText("進行方向 v",px+hx*v*S*.8+8,py-hy*v*S*.8);
+ g.strokeStyle=KF;g.lineWidth=1.4;g.setLineDash([3,3]);
+ g.beginPath();g.moveTo(px,py);g.lineTo(px+hx*v*S*.8,py);g.stroke();
+ g.beginPath();g.moveTo(px+hx*v*S*.8,py);g.lineTo(px+hx*v*S*.8,py-hy*v*S*.8);g.stroke();
+ g.setLineDash([]);g.fillStyle=KF;g.textAlign="center";g.font="11px 'IBM Plex Mono',monospace";
+ g.fillText("v·cosθ",px+hx*v*S*.4,py+14);
+ g.textAlign="left";g.fillText("v·sinθ",px+hx*v*S*.8+6,py-hy*v*S*.4);
+ g.save();g.translate(px,py);g.rotate(-th);
+ g.fillStyle=INK;g.beginPath();g.moveTo(16,0);g.lineTo(-10,9);g.lineTo(-10,-9);g.closePath();g.fill();
+ g.restore();
+ $("w6m").textContent="("+(v*hx).toFixed(2)+", "+(v*hy).toFixed(2)+")";
+ $("w6r").textContent=r.toFixed(2);
+ $("w6b").textContent=(phi*180/Math.PI).toFixed(0)+"°";}
+$("w6t").oninput=e=>{W6.th=+e.target.value*Math.PI/180;$("w6tv").textContent=e.target.value+"°";drawW6();};
+$("w6x").oninput=e=>{W6.rx=+e.target.value;$("w6xv").textContent=(+e.target.value).toFixed(2);drawW6();};
+
+function fitAll(){["w1c","w2s","w2t","w3c","w4c","w5c","w6c"].forEach(id=>fit($(id)));}
+function drawAll(){drawW1();drawW2s();drawW2t();drawW3();drawW4();drawW5();drawW6();}
+addEventListener("resize",()=>{fitAll();drawAll();});
+fitAll();drawAll();cards2();
+</script>
+</body>
+</html>
